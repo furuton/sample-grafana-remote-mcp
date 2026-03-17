@@ -80,20 +80,44 @@ app.use(`${basePath}/*`, async (c, next) => {
   }
 });
 
-// Proxy MCP requests to Grafana MCP server
+// Helper: extract lowercase incoming headers
+function lowerHeaders(c: any): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(c.req.header())) {
+    if (typeof v === 'string') out[k.toLowerCase()] = v;
+  }
+  return out;
+}
+
+// Proxy MCP requests – POST (JSON-RPC), GET (SSE), DELETE (session end)
 app.post(`${basePath}/`, async (c) => {
   try {
     const body = await c.req.json();
-    console.log(`Received request body:`, body);
-    console.log(`Request headers:`, c.req.header());
-    const response = await grafanaProxy.handleMcpRequest(body);
+    const response = await grafanaProxy.handleMcpRequest(body, 'POST', lowerHeaders(c));
     return response;
   } catch (error) {
-    console.error('MCP request error:', error);
-    return c.json({ 
-      error: 'internal_error', 
-      error_description: 'Failed to process MCP request' 
-    }, 500);
+    console.error('MCP POST error:', error);
+    return c.json({ error: 'internal_error', error_description: 'Failed to process MCP request' }, 500);
+  }
+});
+
+app.get(`${basePath}/`, async (c) => {
+  try {
+    const response = await grafanaProxy.handleMcpRequest(null, 'GET', lowerHeaders(c));
+    return response;
+  } catch (error) {
+    console.error('MCP GET error:', error);
+    return c.json({ error: 'internal_error', error_description: 'Failed to process MCP request' }, 500);
+  }
+});
+
+app.delete(`${basePath}/`, async (c) => {
+  try {
+    const response = await grafanaProxy.handleMcpRequest(null, 'DELETE', lowerHeaders(c));
+    return response;
+  } catch (error) {
+    console.error('MCP DELETE error:', error);
+    return c.json({ error: 'internal_error', error_description: 'Failed to process MCP request' }, 500);
   }
 });
 

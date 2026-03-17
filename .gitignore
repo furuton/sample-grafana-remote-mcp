@@ -29,6 +29,9 @@ dist/
 build/
 *.tsbuildinfo
 
+# Kiro
+.kiro/
+
 # IDE
 .vscode/
 .idea/

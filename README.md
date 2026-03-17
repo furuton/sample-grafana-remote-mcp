@@ -93,13 +93,57 @@ cdk deploy --all \
   --context grafanaApiKey=your-service-account-token
 ```
 
+## Connecting MCP Clients
+
+### 1. Configure Environment Variables
+
+Copy `.env.example` to `.env` and fill in the values from your CDK deployment:
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env` with your deployment values:
+
+```dotenv
+MCP_TOKEN_ENDPOINT=https://your-cognito-domain.auth.region.amazoncognito.com/oauth2/token
+MCP_CLIENT_ID=your-cognito-client-id
+MCP_CLIENT_SECRET=your-cognito-client-secret
+MCP_ENDPOINT_URL=https://your-cloudfront-domain.cloudfront.net/grafana/mcp/
+```
+
+### 2. Configure Kiro
+
+The workspace `.kiro/settings/mcp.json` is pre-configured to use `scripts/mcp-auth-proxy.sh`, which reads credentials from `.env` automatically.
+
+```jsonc
+{
+  "mcpServers": {
+    "grafana": {
+      "command": "bash",
+      "args": ["scripts/mcp-auth-proxy.sh"]
+    }
+  }
+}
+```
+
+After creating `.env`, reconnect the MCP server from the Kiro MCP Server view.
+
+### 3. Verify Connection
+
+Ask Kiro to use the `grafana` MCP server:
+
+```
+List all datasources using the grafana MCP server
+```
+
 ## Accessing Your MCP Server
 
 ### Get CloudFront URL
 ```bash
 aws cloudformation describe-stacks \
   --stack-name MCP-Server \
-  --query 'Stacks[0].Outputs[?OutputKey==`CloudFrontDistributionUrl`].OutputValue' \
+  --query 'Stacks[0].Outputs[?contains(OutputKey,`CloudFront`)].OutputValue' \
   --output text
 ```
 
